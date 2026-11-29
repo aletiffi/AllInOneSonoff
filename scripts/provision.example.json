@@ -1,0 +1,11 @@
+{
+  "wifi_networks": [
+    {"ssid": "MyNetwork", "password": "wifi-password"},
+    {"ssid": "MyNetwork_ext", "password": "wifi-password"}
+  ],
+  "ap_password": "ap-password",
+  "mqtt_server": "192.168.1.10",
+  "mqtt_user": "mqtt-user",
+  "mqtt_password": "mqtt-password",
+  "color_order": "GRB"
+}
