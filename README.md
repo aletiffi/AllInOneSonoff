@@ -130,6 +130,7 @@ The first flash must be done by cable. All the following updates can be done ove
 |---|---|---|
 | Sonoff model | yes | **Basic R1** (free pin GPIO14) or **Basic R2** (free pin GPIO2, Switch mode only) |
 | Device mode | yes | **Switch** or **LedStrip** |
+| Color order | LedStrip | Order of the color channels of the strip: **RGB**, **RBG**, **GRB**, **GBR**, **BRG** (default) or **BGR**. If the colors are wrong (e.g. blue lights green) try another one: the WS2812B strips are usually GRB |
 | Device name | recommended | E.g. `Cucina`. It's the name of the Sonoff's own WiFi network (access point) and the name in Home Assistant and in the MQTT topics |
 | Access point password | recommended | Password (8-20 characters) of the Sonoff's own WiFi network. Without it the network is open and anyone nearby can change the settings |
 | Home WiFi name / password | yes | Name (Ssid) and password of your home WiFi |
@@ -501,7 +502,8 @@ The tests cover: version comparison and Google Drive links, OTA manifest, hex co
 | I can't find the *SonoffAllInOne* network | Wait 30 s after power on. If the WiFi is configured but not reachable, the Sonoff keeps its access point active anyway (with the hostname as name) |
 | The Sonoff doesn't appear in Home Assistant | Check *MQTT connected* in the web page. If "not connected": check broker IP, user and password. Make sure the MQTT integration is configured |
 | Entities "unavailable" | The Sonoff isn't connected to the broker: check WiFi and power. With the Serial monitor you can see the MQTT error code |
-| Colors swapped in the strip | Change the color order (`BRG`) in `src/LedStrip.cpp` |
+| Colors swapped in the strip (e.g. blue lights green) | Change the **Color order** in the settings: the WS2812B strips are usually `GRB` |
+| Only the first leds light up, or wrong colors now and then | The WiFi interrupts the frames: the log shows `LedStrip: frame sent after N interrupted attempts` (normal) or `frame not sent` (check the data wire and the common GND) |
 | Update refused: "not signed or signed with another key" | You uploaded the `.bin` instead of the `.ota.bin.gz`, or you compiled with different keys |
 | Update: "Manifest is not a valid json" | The Drive file isn't shared as "Anyone with the link" |
 | Update: "Content-Length" error | The server doesn't send the file size: use another hosting (e.g. GitHub Releases) |

@@ -5,6 +5,7 @@ StoreStrings mem(SETTIGNS_EEPROM_SIZE, STATE_EEPROM_SIZE);
 
 DeviceModes deviceMode            = SWITCH_MODE;
 SonoffModels sonoffModel          = SONOFF_R1;
+ColorOrder colorOrder             = COLOR_ORDER_DEFAULT;
 bool wifiConfigured               = false;
 bool mqttConfigured               = false;
 
@@ -24,6 +25,8 @@ WifiSetup DeviceMode              = {"Device_Mode", ""};
 WifiSetup ApPassword              = {"AP_Password", ""};
 // Appended last: with the EEPROM of an old firmware it reads leftovers, only "R2" is accepted
 WifiSetup SonoffModel             = {"Sonoff_Model", ""};
+// Appended last: leftovers of an old firmware are not a known order -> BRG (the order used before)
+WifiSetup ColorOrderSetting       = {"Color_Order", ""};
 
 WifiSetup* WifiSettings[NUM_WIFI_SETTINGS] = {
   &Hostname,
@@ -37,7 +40,8 @@ WifiSetup* WifiSettings[NUM_WIFI_SETTINGS] = {
   &OtaUrl,
   &DeviceMode,
   &ApPassword,
-  &SonoffModel};
+  &SonoffModel,
+  &ColorOrderSetting};
 
 Setting SwitchState               = {"SwitchState", 0};
 Setting Red                       = {"Red", MAX_RGB_VAL};
@@ -66,6 +70,10 @@ const char* SonoffModelName() {
   return settings_model_name(sonoffModel);
 }
 
+const char* ColorOrderName() {
+  return color_order_name(colorOrder);
+}
+
 void SaveSettingsInEeprom() {
   mem.resetWriteCounter();
   for (byte i = 0; i < NUM_WIFI_SETTINGS; i++) {
@@ -82,6 +90,7 @@ void SaveSettingsInEeprom() {
 void Settings_UpdateFlags() {
   // Only the server is required: topics have defaults, user and password are optional
   mqttConfigured = MqttServer.Val.length() > 0;
+  colorOrder = color_parse_order(ColorOrderSetting.Val.c_str());
   wifiConfigured = Ssid.Val.length() > 0 && Password.Val.length() > 0;
 }
 
@@ -93,6 +102,10 @@ void LoadSettingsFromEeprom() {
     if (WifiSettings[i] == &SonoffModel && !settings_is_known_model(SonoffModel.Val.c_str())) {
       // Never saved (EEPROM of an old firmware or cleared): R1
       SonoffModel.Val = "";
+    }
+    if (WifiSettings[i] == &ColorOrderSetting && !color_is_known_order(ColorOrderSetting.Val.c_str())) {
+      // Never saved (EEPROM of an old firmware or cleared): BRG
+      ColorOrderSetting.Val = "";
     }
     if (WifiSettings[i] == &ApPassword) {
       char pwd[MAX_LENGTH_SETTING + 1];
