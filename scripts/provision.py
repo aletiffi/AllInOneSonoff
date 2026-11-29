@@ -32,6 +32,8 @@ NM_PROFILE = "aio-provision"         # temporary NetworkManager profile, deleted
 MAX_LENGTH_SETTING = 20              # include/Config.h
 MAX_LENGTH_URL = 150
 AP_PASSWORD_MIN_LENGTH = 8
+# Color_Order setting of the LedStrip mode (lib/AppLogic/ColorLogic.h), default BRG
+COLOR_ORDERS = ["RGB", "RBG", "GRB", "GBR", "BRG", "BGR"]
 
 
 # ---------------------------------------------------------------- input
@@ -203,7 +205,10 @@ def load_config(path):
     if not os.path.exists(path):
         sys.exit(f"Missing {path}: copy scripts/provision.example.json and fill it in")
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        config = json.load(f)
+    if config.get("color_order", "BRG") not in COLOR_ORDERS:
+        sys.exit(f"{path}: color_order must be one of {', '.join(COLOR_ORDERS)}")
+    return config
 
 
 def ask_settings(config, last):
@@ -231,6 +236,12 @@ def ask_settings(config, last):
         mode = choose("Device mode:", ["Switch", "LedStrip"], last.get("mode_choice", 1))
         last["mode_choice"] = mode + 1
         s["Device_Mode"] = ["Switch", "LedStrip"][mode]
+        if s["Device_Mode"] == "LedStrip":
+            default_order = COLOR_ORDERS.index(config.get("color_order", "BRG")) + 1
+            order = choose("Color order of the strip (WS2812B: usually GRB):", COLOR_ORDERS,
+                           last.get("order_choice", default_order))
+            last["order_choice"] = order + 1
+            s["Color_Order"] = COLOR_ORDERS[order]
     else:
         print("Device mode: Switch (the only one on the R2)")
         s["Device_Mode"] = "Switch"

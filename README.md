@@ -97,6 +97,7 @@ All the useful commands are available as **tasks**: menu *Terminal > Run Task...
 | **Erase flash** | Erases the Sonoff completely, settings included |
 | **Clean** | Deletes the build files |
 | **Tests + Build** | Tests and then build: the check to run before publishing an update |
+| **Provision new Sonoff** | Configures the new Sonoff devices with your defaults (see [section 5](#5-first-setup)) |
 
 From the terminal, the same commands are `pio run`, `pio run -t upload`, `pio device monitor`, `pio test -e native`.
 
@@ -143,6 +144,17 @@ The first flash must be done by cable. All the following updates can be done ove
 When you open the page the fields show the saved settings: change what you need and save (an emptied field is deleted). Passwords are never shown: the field says *saved* when one is set, leave it empty to keep it or enter `-` to remove it (MQTT and access point password). If you forget the access point password, the page is still reachable from the home WiFi; otherwise clean the EEPROM with the button (8 blinks, see [section 6](#6-daily-use-web-page-and-button)). When you change the mode or the model the Sonoff restarts by itself.
 
 <p align="center"><img src="img/Settings.PNG" alt="Settings"/></p>
+
+### Configuring many Sonoff devices: the provisioning script
+
+`scripts/provision.py` (task **Provision new Sonoff**) configures the new Sonoff devices from the PC, without the web page. Linux only, with NetworkManager (`nmcli`); Python 3, no extra packages.
+
+1. Copy `scripts/provision.example.json` to `scripts/provision.local.json` and put your values in it: WiFi networks with their passwords, access point password, MQTT server, user and password, color order of your strips. This file is **not saved on git**: it holds your passwords.
+2. Power on the new Sonoff devices and run the task (or `python3 scripts/provision.py`).
+3. For each Sonoff the script asks the device name, the WiFi network (one of the file or another one), the model, the mode and, in LedStrip mode, the color order. Access point password and MQTT have the defaults of the file (Enter keeps them); topics and update url are in the advanced menu.
+4. It connects the PC to the Sonoff's access point, sends the settings and, at the end, brings the PC back to its WiFi and checks every Sonoff at `<hostname>.local` (IP and MQTT state).
+
+It's normal that the Sonoff doesn't answer after the settings are sent: it joins the home WiFi and its access point moves to that channel. The check at the end tells if it worked.
 
 ## 6. Daily use: web page and button
 
@@ -445,6 +457,7 @@ The same firmware works in both modes, so one manifest is enough for all your de
 | `.vscode/tasks.json` | VS Code tasks |
 | `.github/workflows/ci.yml` | Tests and build on GitHub at every push and pull request |
 | `.github/workflows/release.yml` | Release at every merged PR (or by hand): version from the tags, build, signature, GitHub release |
+| `scripts/provision.py` | Configures the new Sonoff devices with the defaults of `scripts/provision.local.json` (not committed, see `provision.example.json`) |
 | `scripts/next_version.py`, `make_manifest.py` | Next version from the git tags and OTA manifest (used by the Release pipeline); tests in `scripts/test_scripts.py` |
 
 | Module | Content |
