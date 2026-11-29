@@ -61,6 +61,7 @@ static void SendInfo() {
   JsonObject s = doc.createNestedObject("settings");
   s["Hostname"] = Hostname.Val;
   s["Sonoff_Model"] = SonoffModelName();
+  s["Color_Order"] = ColorOrderName();
   s["Ssid"] = Ssid.Val;
   s["MQTT_Sub"] = MqttSubTopic.Val;
   s["MQTT_Pub"] = MqttPubTopic.Val;
@@ -126,6 +127,7 @@ static void ChangeSettings() {
   String data = server.arg("plain");
   String oldMode = DeviceMode.Val;
   String oldModel = SonoffModel.Val;
+  String oldOrder = ColorOrderSetting.Val;
   String oldValues[NUM_WIFI_SETTINGS];
   for (byte i = 0; i < NUM_WIFI_SETTINGS; i++) {
     oldValues[i] = WifiSettings[i]->Val;
@@ -144,7 +146,8 @@ static void ChangeSettings() {
         // Empty = keep the saved value (an old or partially loaded page can never delete settings),
         // "-" = delete: sent by the page for the fields emptied by the user. Not for the WiFi password
         // (needed to connect) nor for the mode (validated below)
-        bool allowClear = WifiSettings[i] != &Password && WifiSettings[i] != &DeviceMode && WifiSettings[i] != &SonoffModel;
+        bool allowClear = WifiSettings[i] != &Password && WifiSettings[i] != &DeviceMode && WifiSettings[i] != &SonoffModel &&
+                          WifiSettings[i] != &ColorOrderSetting;
         char val[MAX_LENGTH_URL + 1];
         switch (settings_sanitize(kv.value().as<const char*>(), allowClear, isUrl ? MAX_LENGTH_URL : MAX_LENGTH_SETTING, val, sizeof(val))) {
           case SETTING_SET:
@@ -165,6 +168,9 @@ static void ChangeSettings() {
   }
   if (!settings_is_known_model(SonoffModel.Val.c_str())) {
     SonoffModel.Val = oldModel;
+  }
+  if (!color_is_known_order(ColorOrderSetting.Val.c_str())) {
+    ColorOrderSetting.Val = oldOrder;
   }
   // No LedStrip mode on the R2
   if (settings_effective_mode(DeviceMode.Val.c_str(), SonoffModel.Val.c_str()) != settings_parse_mode(DeviceMode.Val.c_str())) {
@@ -195,6 +201,10 @@ static void ChangeSettings() {
     Serial.println("Device mode " + DeviceMode.Val + ", model " + SonoffModel.Val + ": restarting");
     Switch_Off();
     Restart();
+  }
+  // New color order: applied at once to the strip that is on
+  if (ColorOrderSetting.Val != oldOrder && deviceMode == LEDSTRIP_MODE && IsOn()) {
+    LedStrip_Show();
   }
   Connection_Manager();
 }

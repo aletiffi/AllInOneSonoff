@@ -102,6 +102,19 @@ const char webPage[] PROGMEM = R"=====(
             </select>
           </p>
           <p>
+            <label for="Color_Order">Color order of the strip (LedStrip mode: if a color is wrong, e.g. blue lights green, try another one; WS2812B: GRB)</label>
+          </p>
+          <p>
+            <select id="Color_Order">
+              <option value="RGB">RGB</option>
+              <option value="RBG">RBG</option>
+              <option value="GRB">GRB</option>
+              <option value="GBR">GBR</option>
+              <option value="BRG">BRG</option>
+              <option value="BGR">BGR</option>
+            </select>
+          </p>
+          <p>
             <label for="Sonoff_Model">Sonoff model (free pin: GPIO14 on the R1, the IO2 pad on the R2)</label>
           </p>
           <p>
@@ -231,6 +244,7 @@ const char webPage[] PROGMEM = R"=====(
       function fillSettings(s) {
         savedSettings = s;
         document.getElementById("Sonoff_Model").value = s.Sonoff_Model || "R1";
+        document.getElementById("Color_Order").value = s.Color_Order || "BRG";
         updateModeOptions();
         for (var i = 0; i < textIds.length; i++) {
           document.getElementById(textIds[i]).value = s[textIds[i]] || "";
@@ -331,7 +345,7 @@ const char webPage[] PROGMEM = R"=====(
 
       function save() {
         var ids = ["Hostname", "Ssid", "Password", "MQTT_Sub", "MQTT_Pub", "MQTT_Server",
-                   "MQTT_User", "MQTT_Password", "OTA_URL", "Device_Mode", "AP_Password", "Sonoff_Model"];
+                   "MQTT_User", "MQTT_Password", "OTA_URL", "Device_Mode", "AP_Password", "Sonoff_Model", "Color_Order"];
         var data = {};
         for (var i = 0; i < ids.length; i++) {
           data[ids[i]] = document.getElementById(ids[i]).value;
