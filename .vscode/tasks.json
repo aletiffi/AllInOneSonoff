@@ -94,6 +94,14 @@
             "problemMatcher": []
         },
         {
+            "label": "Provision new Sonoff",
+            "detail": "Configures the new Sonoff devices (access point SonoffAllInOne) with the defaults of scripts/provision.local.json. Linux, NetworkManager",
+            "type": "shell",
+            "command": "python3 scripts/provision.py",
+            "presentation": { "panel": "dedicated", "focus": true },
+            "problemMatcher": []
+        },
+        {
             "label": "Tests + Build (check before a release)",
             "detail": "Runs the unit tests and, if they pass, builds the firmware",
             "dependsOrder": "sequence",

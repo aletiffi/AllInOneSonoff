@@ -15,3 +15,6 @@ release/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Defaults of scripts/provision.py, with the passwords: NEVER commit them
+scripts/provision.local.json
