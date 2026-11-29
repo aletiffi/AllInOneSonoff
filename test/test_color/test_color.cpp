@@ -44,6 +44,40 @@ static void test_color_hex_round_trip() {
   TEST_ASSERT_EQUAL_STRING("#000aff", hex);
 }
 
+static void test_color_order_names() {
+  const char* names[] = {"RGB", "RBG", "GRB", "GBR", "BRG", "BGR"};
+  for (int i = 0; i < 6; i++) {
+    TEST_ASSERT_TRUE(color_is_known_order(names[i]));
+    TEST_ASSERT_EQUAL_STRING(names[i], color_order_name(color_parse_order(names[i])));
+  }
+  // Empty, unknown, lower case or leftovers of an old firmware -> BRG (the order used before)
+  TEST_ASSERT_FALSE(color_is_known_order(""));
+  TEST_ASSERT_FALSE(color_is_known_order("grb"));
+  TEST_ASSERT_FALSE(color_is_known_order("GRBW"));
+  TEST_ASSERT_FALSE(color_is_known_order(NULL));
+  TEST_ASSERT_EQUAL_INT(ORDER_BRG, color_parse_order(""));
+  TEST_ASSERT_EQUAL_INT(ORDER_BRG, color_parse_order("xyz"));
+  TEST_ASSERT_EQUAL_INT(ORDER_BRG, color_parse_order(NULL));
+  TEST_ASSERT_EQUAL_STRING("BRG", color_order_name((ColorOrder) 99));
+}
+
+static void test_color_to_wire_order() {
+  Rgb c = {10, 20, 30};
+  Rgb w = color_to_wire_order(c, ORDER_RGB);
+  TEST_ASSERT_EQUAL_UINT8(10, w.r); TEST_ASSERT_EQUAL_UINT8(20, w.g); TEST_ASSERT_EQUAL_UINT8(30, w.b);
+  w = color_to_wire_order(c, ORDER_GRB);
+  TEST_ASSERT_EQUAL_UINT8(20, w.r); TEST_ASSERT_EQUAL_UINT8(10, w.g); TEST_ASSERT_EQUAL_UINT8(30, w.b);
+  // Same bytes as FastLED with the BRG order (blue first)
+  w = color_to_wire_order(c, ORDER_BRG);
+  TEST_ASSERT_EQUAL_UINT8(30, w.r); TEST_ASSERT_EQUAL_UINT8(10, w.g); TEST_ASSERT_EQUAL_UINT8(20, w.b);
+  w = color_to_wire_order(c, ORDER_BGR);
+  TEST_ASSERT_EQUAL_UINT8(30, w.r); TEST_ASSERT_EQUAL_UINT8(20, w.g); TEST_ASSERT_EQUAL_UINT8(10, w.b);
+  w = color_to_wire_order(c, ORDER_RBG);
+  TEST_ASSERT_EQUAL_UINT8(10, w.r); TEST_ASSERT_EQUAL_UINT8(30, w.g); TEST_ASSERT_EQUAL_UINT8(20, w.b);
+  w = color_to_wire_order(c, ORDER_GBR);
+  TEST_ASSERT_EQUAL_UINT8(20, w.r); TEST_ASSERT_EQUAL_UINT8(30, w.g); TEST_ASSERT_EQUAL_UINT8(10, w.b);
+}
+
 static void test_effect_names() {
   TEST_ASSERT_EQUAL_INT(EFFECT_SOLID, effect_from_name("Solid"));
   TEST_ASSERT_EQUAL_INT(EFFECT_RANDOM, effect_from_name("Random"));
@@ -114,6 +148,8 @@ int runUnityTests() {
   RUN_TEST(test_color_from_hex);
   RUN_TEST(test_color_from_hex_invalid_keeps_color);
   RUN_TEST(test_color_hex_round_trip);
+  RUN_TEST(test_color_order_names);
+  RUN_TEST(test_color_to_wire_order);
   RUN_TEST(test_effect_names);
   RUN_TEST(test_channel_step);
   RUN_TEST(test_next_step_never_switches_off_strip);

@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 static const char* const EffectNames[EFFECTS_NUM] = {"Solid", "Random"};
+static const char* const OrderNames[COLOR_ORDERS_NUM] = {"RGB", "RBG", "GRB", "GBR", "BRG", "BGR"};
 
 // Steps 0,3,6 -> red; 1,4,7 -> green; 2,5,8 -> blue
 static const uint8_t RandomTargets[RANDOM_EFFECT_STEPS] = {255, 255, 255, 0, 0, 0, 127, 127, 127};
@@ -86,4 +87,40 @@ void random_effect_tick(uint8_t* step, Rgb* color, uint8_t incStep, RandomFn rnd
   if (reached) {
     *step = random_effect_next_step(*color, rnd);
   }
+}
+
+bool color_is_known_order(const char* name) {
+  if (!name) {
+    return false;
+  }
+  for (int i = 0; i < COLOR_ORDERS_NUM; i++) {
+    if (strcmp(name, OrderNames[i]) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+ColorOrder color_parse_order(const char* name) {
+  if (name) {
+    for (int i = 0; i < COLOR_ORDERS_NUM; i++) {
+      if (strcmp(name, OrderNames[i]) == 0) {
+        return (ColorOrder) i;
+      }
+    }
+  }
+  return COLOR_ORDER_DEFAULT;
+}
+
+const char* color_order_name(ColorOrder order) {
+  return (order >= 0 && order < COLOR_ORDERS_NUM) ? OrderNames[order] : OrderNames[COLOR_ORDER_DEFAULT];
+}
+
+static uint8_t Channel(Rgb c, char name) {
+  return name == 'R' ? c.r : (name == 'G' ? c.g : c.b);
+}
+
+Rgb color_to_wire_order(Rgb color, ColorOrder order) {
+  const char* name = color_order_name(order);
+  return {Channel(color, name[0]), Channel(color, name[1]), Channel(color, name[2])};
 }

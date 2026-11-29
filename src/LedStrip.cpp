@@ -6,7 +6,22 @@
 #include "Device.h"
 #include "Mqtt.h"
 
+// FastLED counters (FASTLED_DEBUG_COUNT_FRAME_RETRIES): complete frames and abandoned attempts
+extern uint32_t _frame_cnt;
+extern uint32_t _retry_cnt;
+
 static CRGB leds[NUM_LEDS];
+
+// WS2811 800 kHz timings (as FastLED's WS2811), bytes sent as they are (RGB): the order of the strip
+// is applied in SetLedStrip, so a single controller serves every order (a second controller in the
+// firmware made the WiFi of the R1 disconnect, 45.6.1.0). Last parameter: wait before a new frame
+// and before retrying one interrupted by the WiFi. FastLED's 85 us are not enough for the recent
+// WS2812B (reset > 280 us): the interrupted frame and the retry were joined and the colors shifted
+static ClocklessController<SONOFF_R1_IO, C_NS(320), C_NS(320), C_NS(640), RGB, 0, false, 300> ledController;
+
+// Color correction of the strip (FastLED's TypicalLEDStrip), applied here to the red, green and blue
+// channels before they are reordered
+static const CRGB colorCorrection = CRGB(TypicalLEDStrip);
 static bool ledStripStarted          = false;
 static int effectSelected            = EFFECT_SOLID;
 static uint8_t randomEffectStep      = 0;
@@ -26,9 +41,19 @@ static void SetLedStrip(byte red, byte green, byte blue, byte brightness, bool e
   if (!ledStripStarted) {
     return;
   }
-  fill_solid(leds, NUM_LEDS, CRGB(red, green, blue));
+  Rgb wire = color_to_wire_order({scale8(red, colorCorrection.r), scale8(green, colorCorrection.g),
+                                  scale8(blue, colorCorrection.b)}, colorOrder);
+  fill_solid(leds, NUM_LEDS, CRGB(wire.r, wire.g, wire.b));
   FastLED.setBrightness(brightness);
+  uint32_t frames = _frame_cnt;
+  uint32_t retries = _retry_cnt;
   FastLED.show();
+  if (_frame_cnt == frames) {
+    Serial.println("LedStrip: frame not sent, " + String(_retry_cnt - retries) + " attempts interrupted by the WiFi");
+  } else if (_retry_cnt != retries && !effectStep) {
+    // Not for the effect steps (every 250 ms): one interrupted attempt is normal there
+    Serial.println("LedStrip: frame sent after " + String(_retry_cnt - retries) + " interrupted attempts");
+  }
   if (effectStep && millis() - lastEffectPublish < T_EFFECT_PUBLISH) {
     return;
   }
@@ -50,10 +75,10 @@ static void RgbEffectPlay() {
 }
 
 void LedStrip_Begin() {
-  // R1 only (the R2 has no LedStrip mode). A single FastLED controller: with a second one for GPIO2
-  // in the firmware, even if never started, the WiFi of the R1 kept disconnecting (45.6.1.0)
+  // R1 only (the R2 has no LedStrip mode), single FastLED controller (see ledController)
   pinMode(SONOFF_R1_IO, OUTPUT);
-  FastLED.addLeds<WS2811, SONOFF_R1_IO, BRG>(leds, NUM_LEDS).setCorrection(TypicalLEDStrip);
+  FastLED.addLeds(&ledController, leds, NUM_LEDS);
+  Serial.println("LedStrip: color order " + String(ColorOrderName()));
   FastLED.clear();
   FastLED.show();
   ledStripStarted = true;
